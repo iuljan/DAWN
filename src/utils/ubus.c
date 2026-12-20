@@ -313,8 +313,15 @@ static probe_entry* parse_to_beacon_rep(struct blob_attr *msg) {
             beacon_rep->rsni = blobmsg_get_u16(tb[BEACON_REP_RSNI]);
             beacon_rep->freq = freq_from_op_class(op_class, channel);
             if (!beacon_rep->freq) {
-                dawnlog_warning("BEACON report has no frequency for op-class %d channel %d\n",
-                                op_class, channel);
+                /* Channel 0 means the client measured nothing (refused or
+                 * incapable report).  This is very common and harmless, so
+                 * keep it out of the default log. */
+                if (channel == 0)
+                    dawnlog_debug("BEACON report without measurement (op-class %d channel 0)\n",
+                                  op_class);
+                else
+                    dawnlog_warning("BEACON report has no frequency for op-class %d channel %d\n",
+                                    op_class, channel);
                 dawn_free(beacon_rep);
                 beacon_rep = NULL;
             }
